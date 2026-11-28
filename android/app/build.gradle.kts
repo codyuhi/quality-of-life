@@ -13,7 +13,11 @@ val appVersionCode = appVersionName.substringBefore('-').split('.').map { it.toI
 
 android {
     namespace = "online.codyuhi.qualityoflife"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "online.codyuhi.qualityoflife"
