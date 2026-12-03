@@ -2,7 +2,7 @@
 FROM node:26-alpine AS build-stage
 WORKDIR /app
 COPY package.json yarn.lock ./
-RUN yarn install --frozen-lockfile
+RUN npm install -g yarn@1.22.22 && yarn install --frozen-lockfile
 COPY . .
 RUN yarn build
 
