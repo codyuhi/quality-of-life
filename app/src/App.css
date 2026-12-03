@@ -2836,3 +2836,467 @@ input[type="text"]:focus {
     touch-action: manipulation;
 }
 
+/* ==========================================================================
+   Home Explorer Tabs & Weighted Lifestyle Matcher (QOL-9)
+   ========================================================================== */
+.Home-Tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px;
+    margin: 0 auto 20px;
+    background: var(--cdr-bg-surface);
+    border: 1px solid var(--cdr-border);
+    border-radius: var(--cdr-radius-pill);
+    box-shadow: var(--cdr-card-shadow);
+}
+
+.Home-Tab-Btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 20px;
+    border: none;
+    border-radius: var(--cdr-radius-pill);
+    background: transparent;
+    color: var(--cdr-text-secondary);
+    font-family: var(--cdr-font-sans);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.Home-Tab-Btn:hover {
+    background: var(--cdr-bg-hover);
+    color: var(--cdr-text-emphasis);
+}
+
+.Home-Tab-Btn.active {
+    background: var(--cdr-spruce);
+    color: var(--cdr-text-inverse);
+}
+
+.Lifestyle-Matcher {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.Matcher-Header {
+    padding: 20px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.Matcher-Header-Text h2 {
+    margin: 0 0 6px;
+    font-family: var(--cdr-font-serif);
+    font-size: 24px;
+    color: var(--cdr-text-emphasis);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.Matcher-Header-Text h2 i {
+    color: var(--cdr-spruce-accent);
+}
+
+.Matcher-Header-Text p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--cdr-text-secondary);
+}
+
+.Matcher-Presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.Matcher-Preset-Btn {
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: var(--cdr-radius-pill);
+    border: 1px solid var(--cdr-border);
+    background: var(--cdr-bg-inset);
+    color: var(--cdr-text-secondary);
+    font-family: var(--cdr-font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.Matcher-Preset-Btn:hover {
+    background: var(--cdr-bg-hover);
+    color: var(--cdr-text-emphasis);
+}
+
+.Matcher-Preset-Btn.active {
+    background: var(--cdr-spruce);
+    border-color: var(--cdr-spruce);
+    color: var(--cdr-text-inverse);
+}
+
+.Matcher-Layout {
+    display: grid;
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.Matcher-Controls {
+    padding: 20px;
+    position: sticky;
+    top: calc(var(--navbar-height) + 16px);
+}
+
+.Matcher-Controls-Top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--cdr-border);
+}
+
+.Matcher-Controls-Top h3,
+.Matcher-Results-Header h3 {
+    margin: 0;
+    font-family: var(--cdr-font-serif);
+    font-size: 19px;
+    color: var(--cdr-text-emphasis);
+}
+
+.Matcher-Reset-Btn,
+.Matcher-Retry-Btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: var(--cdr-radius-md);
+    border: 1px solid var(--cdr-border);
+    background: var(--cdr-bg-inset);
+    color: var(--cdr-text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.Matcher-Reset-Btn:hover,
+.Matcher-Retry-Btn:hover {
+    background: var(--cdr-bg-hover);
+    color: var(--cdr-text-emphasis);
+}
+
+.Matcher-Sliders-List {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.Matcher-Slider-Row {
+    padding: 10px 12px;
+    border-radius: var(--cdr-radius-md);
+    background: var(--cdr-bg-inset);
+    border: 1px solid var(--cdr-border);
+}
+
+.Matcher-Slider-Meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.Matcher-Slider-Label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--cdr-text-emphasis);
+}
+
+.Matcher-Slider-Label i {
+    color: var(--cdr-spruce-accent);
+    width: 16px;
+    text-align: center;
+}
+
+.Matcher-Slider-Value {
+    font-family: var(--cdr-font-mono);
+    font-size: 12px;
+    color: var(--cdr-text-secondary);
+}
+
+.Matcher-Slider-Value strong {
+    color: var(--cdr-spruce-accent);
+}
+
+.Matcher-Slider-Desc {
+    margin: 3px 0 8px;
+    font-size: 12px;
+    color: var(--cdr-text-muted);
+}
+
+.Matcher-Range-Input {
+    width: 100%;
+    height: 28px;
+    accent-color: var(--cdr-spruce);
+    cursor: pointer;
+    margin: 0;
+}
+
+.Matcher-Slider-Ticks {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 4px;
+    font-family: var(--cdr-font-mono);
+    font-size: 11px;
+    color: var(--cdr-text-muted);
+}
+
+.Matcher-Results {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.Matcher-Results-Header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0 4px;
+}
+
+.Matcher-Results-Count {
+    font-family: var(--cdr-font-mono);
+    font-size: 12px;
+    color: var(--cdr-text-muted);
+}
+
+.Matcher-Leaderboard {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.Matcher-City-Card {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px 18px;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    border-left: 3px solid var(--cdr-spruce-accent);
+}
+
+.Matcher-City-Card:hover,
+.Matcher-City-Card:focus-visible {
+    transform: translateY(-1px);
+    border-color: var(--cdr-spruce-accent);
+    box-shadow: var(--cdr-elevation-shadow);
+    outline: none;
+}
+
+.Matcher-Rank-Badge {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--cdr-radius-md);
+    background: var(--cdr-bg-inset);
+    border: 1px solid var(--cdr-border);
+    color: var(--cdr-text-secondary);
+    font-family: var(--cdr-font-mono);
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.Matcher-Rank-Badge.rank-1 {
+    background: var(--cdr-spruce);
+    border-color: var(--cdr-spruce);
+    color: var(--cdr-text-inverse);
+}
+
+.Matcher-Rank-Badge.rank-2 {
+    background: var(--cdr-spruce-tint);
+    border-color: var(--cdr-spruce-accent);
+    color: var(--cdr-spruce-accent);
+}
+
+.Matcher-Rank-Badge.rank-3 {
+    background: var(--cdr-ochre-tint);
+    border-color: var(--cdr-ochre);
+    color: var(--cdr-ochre);
+}
+
+.Matcher-City-Main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.Matcher-City-Title-Row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.Matcher-City-Name {
+    margin: 0;
+    font-family: var(--cdr-font-serif);
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--cdr-text-emphasis);
+}
+
+.Matcher-City-Location {
+    font-size: 13px;
+    color: var(--cdr-text-muted);
+}
+
+.Matcher-Score-Cluster {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.Matcher-Match-Badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: var(--cdr-radius-pill);
+    font-family: var(--cdr-font-mono);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.Matcher-Badge-High {
+    background: var(--cdr-spruce-tint);
+    color: var(--cdr-score-high);
+}
+
+.Matcher-Badge-Mid {
+    background: var(--cdr-ochre-tint);
+    color: var(--cdr-score-mid);
+}
+
+.Matcher-Badge-Low {
+    background: var(--cdr-rust-tint);
+    color: var(--cdr-score-low);
+}
+
+.Matcher-Weighted-Score {
+    font-family: var(--cdr-font-mono);
+    font-size: 12px;
+    color: var(--cdr-text-muted);
+}
+
+.Matcher-Strengths {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.Matcher-Strength-Pill {
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: var(--cdr-radius-pill);
+    background: var(--cdr-bg-inset);
+    border: 1px solid var(--cdr-border);
+    color: var(--cdr-text-secondary);
+}
+
+.Matcher-Strength-Pill strong {
+    font-family: var(--cdr-font-mono);
+    color: var(--cdr-text-emphasis);
+}
+
+.Matcher-Card-Action {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--cdr-spruce-accent);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.Matcher-Error-State {
+    padding: 24px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+@media (max-width: 900px) {
+    .Matcher-Layout {
+        grid-template-columns: 1fr;
+    }
+
+    .Matcher-Controls {
+        position: static;
+    }
+}
+
+@media (max-width: 768px) {
+    .Home-Tabs {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .Home-Tab-Btn {
+        flex: 1;
+        justify-content: center;
+        padding: 0 12px;
+        font-size: 13px;
+    }
+
+    .Matcher-Header {
+        padding: 16px;
+    }
+
+    .Matcher-City-Card {
+        padding: 14px;
+    }
+
+    .Matcher-City-Title-Row {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .Matcher-Score-Cluster {
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+    }
+}
+
+

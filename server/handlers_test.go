@@ -387,3 +387,145 @@ func TestUrbanAreaImagesHandlerFormatting(t *testing.T) {
 		}
 	}
 }
+
+func TestFixFallbackCoordinatesAndProximityOrder(t *testing.T) {
+	initTestDB(t)
+
+	// Insert Wroclaw with bad (37.0, -122.0) fallback coords and Portland, OR with real coords
+	_, err := DB.Exec(`
+		INSERT OR REPLACE INTO cities (geoname_id, name, full_name, latitude, longitude, population, timezone, country, continent, urban_area_slug)
+		VALUES
+			(1000264, 'Wroclaw', 'Wroclaw, Poland', 37.0, -122.0, 500000, 'UTC', 'Poland', 'Europe', 'wroclaw-poland'),
+			(5746545, 'Portland', 'Portland, United States', 45.5167, -122.6667, 652503, 'America/Los_Angeles', 'United States', 'North America', 'portland-oregon')
+	`)
+	if err != nil {
+		t.Fatalf("failed to seed proximity test cities: %v", err)
+	}
+
+	if err := FixFallbackCoordinates(); err != nil {
+		t.Fatalf("FixFallbackCoordinates failed: %v", err)
+	}
+
+	// Verify Wroclaw coordinates were repaired to Poland
+	var lat, lon float64
+	if err := DB.QueryRow("SELECT latitude, longitude FROM cities WHERE urban_area_slug = 'wroclaw-poland'").Scan(&lat, &lon); err != nil {
+		t.Fatalf("failed to query repaired Wroclaw: %v", err)
+	}
+	if lat < 50.0 || lon < 16.0 {
+		t.Errorf("expected Wroclaw coords in Poland (~51.1, 17.0), got (%v, %v)", lat, lon)
+	}
+
+	// Query from Utah (Salt Lake City: 40.7608, -111.8910)
+	req, _ := http.NewRequest("GET", "/api/cities?page=1&limit=20&lat=40.7608&lon=-111.8910", nil)
+	rr := httptest.NewRecorder()
+	ListCitiesHandler(rr, req)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK, got %d", rr.Code)
+	}
+
+	var resp struct {
+		Cities []struct {
+			Name       string   `json:"name"`
+			Slug       string   `json:"urban_area_slug"`
+			DistanceKM *float64 `json:"distance_km"`
+		} `json:"cities"`
+	}
+	if err := json.NewDecoder(rr.Body).Decode(&resp); err != nil {
+		t.Fatalf("failed to decode proximity response: %v", err)
+	}
+
+	portlandIdx, wroclawIdx := -1, -1
+	for i, c := range resp.Cities {
+		if c.Slug == "portland-oregon" {
+			portlandIdx = i
+		}
+		if c.Slug == "wroclaw-poland" {
+			wroclawIdx = i
+		}
+	}
+	if portlandIdx == -1 || wroclawIdx == -1 {
+		t.Fatalf("expected both Portland and Wroclaw in results, got portland=%d wroclaw=%d", portlandIdx, wroclawIdx)
+	}
+	if portlandIdx >= wroclawIdx {
+		t.Errorf("expected Portland (idx %d) to rank closer to Utah than Wroclaw (idx %d)", portlandIdx, wroclawIdx)
+	}
+}
+
+func TestCityScoresListAndMatchHandlers(t *testing.T) {
+	initTestDB(t)
+
+	// Ensure a high-cost-of-living-score city exists to verify weight sensitivity
+	_, err := DB.Exec(`
+		INSERT OR REPLACE INTO cities (geoname_id, name, full_name, latitude, longitude, population, timezone, country, continent, urban_area_slug)
+		VALUES (900001, 'Budgetville', 'Budgetville, Testland', 40.0, -100.0, 200000, 'UTC', 'Testland', 'North America', 'budgetville')
+	`)
+	if err != nil {
+		t.Fatalf("failed to seed Budgetville: %v", err)
+	}
+	_, err = DB.Exec(`
+		INSERT OR REPLACE INTO scores (
+			urban_area_slug, housing, cost_of_living, startups, venture_capital,
+			travel_connectivity, commute, business_freedom, safety, healthcare,
+			education, environmental_quality, economy, taxation, internet_access,
+			leisure_and_culture, tolerance, outdoors, summary, teleport_city_score
+		) VALUES (
+			'budgetville', 9.5, 9.8, 2.0, 1.5, 4.0, 6.0, 5.0, 4.0, 4.0,
+			5.0, 6.0, 3.0, 9.5, 4.0, 4.0, 5.0, 4.0, '<p>Budget summary</p>', 52.0
+		)
+	`)
+	if err != nil {
+		t.Fatalf("failed to seed Budgetville scores: %v", err)
+	}
+
+	// 1. Test /api/cities/scores
+	reqScores, _ := http.NewRequest("GET", "/api/cities/scores", nil)
+	rrScores := httptest.NewRecorder()
+	CityScoresListHandler(rrScores, reqScores)
+	if rrScores.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK from /api/cities/scores, got %d", rrScores.Code)
+	}
+	var scoresResp struct {
+		Cities []CityWithScoresItem `json:"cities"`
+		Total  int                  `json:"total"`
+	}
+	if err := json.NewDecoder(rrScores.Body).Decode(&scoresResp); err != nil {
+		t.Fatalf("failed to decode /api/cities/scores: %v", err)
+	}
+	if scoresResp.Total < 3 || len(scoresResp.Cities) < 3 {
+		t.Errorf("expected at least 3 cities with scores, got %d", scoresResp.Total)
+	}
+
+	// 2. Test /api/cities/match prioritizing Cost of Living + Taxation (Budgetville should win)
+	reqBudget, _ := http.NewRequest("GET", "/api/cities/match?cost_of_living=5&taxation=5&safety=1&healthcare=1&outdoors_leisure=1&economy=1&internet_access=1&limit=10", nil)
+	rrBudget := httptest.NewRecorder()
+	MatchCitiesHandler(rrBudget, reqBudget)
+	if rrBudget.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK from /api/cities/match, got %d", rrBudget.Code)
+	}
+	var matchBudget struct {
+		Matches []CityWithScoresItem `json:"matches"`
+	}
+	if err := json.NewDecoder(rrBudget.Body).Decode(&matchBudget); err != nil {
+		t.Fatalf("failed to decode match response: %v", err)
+	}
+	if len(matchBudget.Matches) == 0 || matchBudget.Matches[0].UrbanAreaSlug != "budgetville" {
+		t.Errorf("expected budgetville to rank #1 for budget weights, got %+v", matchBudget.Matches)
+	}
+	if matchBudget.Matches[0].MatchPercentage == nil || *matchBudget.Matches[0].MatchPercentage <= 0 {
+		t.Errorf("expected positive match_percentage")
+	}
+
+	// 3. Test /api/cities/match prioritizing Economy + Internet + Healthcare (NY or SF should beat Budgetville)
+	reqTech, _ := http.NewRequest("GET", "/api/cities/match?cost_of_living=1&taxation=1&safety=5&healthcare=5&outdoors_leisure=5&economy=5&internet_access=5&limit=10", nil)
+	rrTech := httptest.NewRecorder()
+	MatchCitiesHandler(rrTech, reqTech)
+	var matchTech struct {
+		Matches []CityWithScoresItem `json:"matches"`
+	}
+	if err := json.NewDecoder(rrTech.Body).Decode(&matchTech); err != nil {
+		t.Fatalf("failed to decode tech match response: %v", err)
+	}
+	if len(matchTech.Matches) == 0 || matchTech.Matches[0].UrbanAreaSlug == "budgetville" {
+		t.Errorf("expected NY/SF to rank #1 for tech/safety/health weights, got %+v", matchTech.Matches[0].UrbanAreaSlug)
+	}
+}

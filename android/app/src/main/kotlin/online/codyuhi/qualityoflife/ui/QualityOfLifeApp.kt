@@ -16,8 +16,11 @@ import online.codyuhi.qualityoflife.ui.detail.CityDetailScreen
 import online.codyuhi.qualityoflife.ui.detail.CityDetailViewModel
 import online.codyuhi.qualityoflife.ui.home.HomeScreen
 import online.codyuhi.qualityoflife.ui.home.HomeViewModel
+import online.codyuhi.qualityoflife.ui.matcher.LifestyleMatcherScreen
+import online.codyuhi.qualityoflife.ui.matcher.LifestyleMatcherViewModel
 import online.codyuhi.qualityoflife.ui.navigation.CityDetailRoute
 import online.codyuhi.qualityoflife.ui.navigation.HomeRoute
+import online.codyuhi.qualityoflife.ui.navigation.MatcherRoute
 
 @Composable
 fun QualityOfLifeApp(
@@ -57,6 +60,36 @@ fun QualityOfLifeApp(
                 onToggleTheme = onToggleTheme,
                 localNetworkGranted = localNetworkGranted,
                 onRequestLocalNetwork = onRequestLocalNetwork,
+                onSelectCity = { city ->
+                    navController.navigate(
+                        CityDetailRoute(
+                            geonameId = city.geonameId,
+                            slug = city.urbanAreaSlug,
+                            cityName = city.name,
+                        )
+                    )
+                },
+                onOpenMatcher = {
+                    navController.navigate(MatcherRoute)
+                },
+            )
+        }
+
+        composable<MatcherRoute> {
+            val matcherVm: LifestyleMatcherViewModel = viewModel(
+                factory = viewModelFactory {
+                    initializer { LifestyleMatcherViewModel(container) }
+                }
+            )
+
+            LifestyleMatcherScreen(
+                viewModel = matcherVm,
+                windowWidthSizeClass = windowWidthSizeClass,
+                isDarkTheme = isDarkTheme,
+                onToggleTheme = onToggleTheme,
+                localNetworkGranted = localNetworkGranted,
+                onRequestLocalNetwork = onRequestLocalNetwork,
+                onBackToExplore = { navController.popBackStack() },
                 onSelectCity = { city ->
                     navController.navigate(
                         CityDetailRoute(

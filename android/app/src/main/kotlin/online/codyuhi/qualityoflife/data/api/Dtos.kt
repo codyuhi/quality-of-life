@@ -162,3 +162,33 @@ data class SearchResultLinksDto(
 data class SearchCityItemLinkDto(
     val href: String = "",
 )
+
+@Serializable
+data class CityScoresListResponseDto(
+    val cities: List<CityWithScoresDto> = emptyList(),
+    val total: Int = 0,
+)
+
+@Serializable
+data class CityWithScoresDto(
+    @SerialName("geoname_id") val geonameId: Int,
+    val name: String,
+    @SerialName("full_name") val fullName: String = "",
+    val country: String = "",
+    val continent: String = "",
+    val population: Int = 0,
+    @SerialName("urban_area_slug") val urbanAreaSlug: String = "",
+    @SerialName("teleport_city_score") val teleportCityScore: Double = 0.0,
+    val scores: MatcherCategoryScoresDto = MatcherCategoryScoresDto(),
+)
+
+@Serializable
+data class MatcherCategoryScoresDto(
+    @SerialName("cost_of_living") val costOfLiving: Double = 0.0,
+    val taxation: Double = 0.0,
+    val safety: Double = 0.0,
+    val healthcare: Double = 0.0,
+    @SerialName("outdoors_leisure") val outdoorsLeisure: Double = 0.0,
+    val economy: Double = 0.0,
+    @SerialName("internet_access") val internetAccess: Double = 0.0,
+)

@@ -67,7 +67,7 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
     }
 
     override val cityRepository: CityRepository by lazy {
-        CityRepository(database, apiService, sablierInterceptor, json)
+        CityRepository(database, apiService, sablierInterceptor, json, context.filesDir)
     }
 
     override val settingsRepository: SettingsRepository by lazy {

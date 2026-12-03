@@ -14,7 +14,9 @@ export default function Navbar({
     searchTerm,
     onOpenCompare,
     comparisonActive,
-    onExitCompare
+    onExitCompare,
+    activeTab = 'explore',
+    onSelectTab
 }) {
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -43,6 +45,7 @@ export default function Navbar({
         updateCityImg(null);
         updateAdvancedCityData(null);
         if (onExitCompare) onExitCompare();
+        if (onSelectTab) onSelectTab('explore');
     };
 
     const updateSearchHistory = () => {
@@ -73,6 +76,15 @@ export default function Navbar({
         setMobileNavOpen(false);
     };
 
+    const handleMatcherClick = () => {
+        if (onSelectTab) onSelectTab('matcher');
+    };
+
+    const mobileMatcherClick = () => {
+        if (onSelectTab) onSelectTab('matcher');
+        setMobileNavOpen(false);
+    };
+
     return (
         <div className="Navbar-Container">
             <div className="Navbar center">
@@ -83,6 +95,14 @@ export default function Navbar({
                 </div>
                 <div className="Navbar-Right-Aligned-Items">
                     <div className="Navbar-Search">
+                        <button
+                            type="button"
+                            className={`Navbar-Compare-Button ${activeTab === 'matcher' && !comparisonActive ? 'active' : ''}`}
+                            onClick={handleMatcherClick}
+                            aria-label="Lifestyle Matcher navigation"
+                        >
+                            <i className="fa fa-sliders"></i> Lifestyle Matcher
+                        </button>
                         <button
                             type="button"
                             className={`Navbar-Compare-Button ${comparisonActive ? 'active' : ''}`}
@@ -118,6 +138,13 @@ export default function Navbar({
                             <span></span>
                         </button>
                         <div id="Navbar-Mobile-Search-Dropdown" className={mobileNavOpen ? 'open' : 'closed'}>
+                            <button
+                                type="button"
+                                className="Mobile-Compare-Button"
+                                onClick={mobileMatcherClick}
+                            >
+                                <i className="fa fa-sliders"></i> Lifestyle Matcher
+                            </button>
                             <button
                                 type="button"
                                 className="Mobile-Compare-Button"

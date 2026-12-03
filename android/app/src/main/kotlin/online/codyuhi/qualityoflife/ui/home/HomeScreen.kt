@@ -77,6 +77,7 @@ fun HomeScreen(
     localNetworkGranted: Boolean,
     onRequestLocalNetwork: () -> Unit,
     onSelectCity: (City) -> Unit,
+    onOpenMatcher: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -142,6 +143,20 @@ fun HomeScreen(
                             modifier = Modifier.size(20.dp),
                         )
                     }
+                    Spacer(Modifier.height(12.dp))
+                    IconButton(
+                        onClick = onOpenMatcher,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape),
+                    ) {
+                        Icon(
+                            imageVector = Lucide.SlidersHorizontal,
+                            contentDescription = "Lifestyle Matcher",
+                            tint = Cedar.colors.ink3,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
 
                 ThemeToggle(
@@ -187,7 +202,26 @@ fun HomeScreen(
                 }
 
                 if (!isWideScreen) {
-                    ThemeToggle(isDark = isDarkTheme, onToggle = onToggleTheme)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FilterChip(
+                            selected = false,
+                            onClick = onOpenMatcher,
+                            label = { Text("Matcher", fontSize = 12.sp) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Lucide.SlidersHorizontal,
+                                    contentDescription = "Lifestyle Matcher",
+                                    modifier = Modifier.size(14.dp),
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = Cedar.colors.surface,
+                                labelColor = Cedar.colors.brand,
+                                iconColor = Cedar.colors.brand,
+                            ),
+                        )
+                        ThemeToggle(isDark = isDarkTheme, onToggle = onToggleTheme)
+                    }
                 }
             }
 

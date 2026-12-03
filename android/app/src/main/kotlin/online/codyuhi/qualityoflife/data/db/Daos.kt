@@ -26,6 +26,9 @@ interface CityDao {
     @Query("SELECT COUNT(*) FROM cities")
     suspend fun getCount(): Int
 
+    @Query("SELECT COUNT(*) FROM cities WHERE latitude = 37.0 AND longitude = -122.0")
+    suspend fun getFallbackCoordCount(): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(cities: List<CityEntity>)
 }

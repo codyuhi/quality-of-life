@@ -21,12 +21,14 @@ import online.codyuhi.qualityoflife.data.db.SearchHistoryEntity
 import online.codyuhi.qualityoflife.domain.City
 import online.codyuhi.qualityoflife.domain.CityDetails
 import online.codyuhi.qualityoflife.domain.CityImage
+import online.codyuhi.qualityoflife.domain.CityScoreSummary
 import online.codyuhi.qualityoflife.domain.CitySortMode
 import online.codyuhi.qualityoflife.domain.ScoreCategory
 import online.codyuhi.qualityoflife.domain.ScoresData
 import online.codyuhi.qualityoflife.domain.StatCategory
 import online.codyuhi.qualityoflife.domain.StatItem
 import online.codyuhi.qualityoflife.domain.UrbanAreaDetails
+import java.io.File
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.round
@@ -38,6 +40,7 @@ class CityRepository(
     private val apiService: QualityOfLifeApiService,
     private val sablierInterceptor: SablierInterceptor,
     private val json: Json = Json { ignoreUnknownKeys = true },
+    private val cacheDir: File? = null,
 ) {
     val isWakingUp: StateFlow<Boolean> = sablierInterceptor.isWakingUp
 
@@ -249,6 +252,44 @@ class CityRepository(
 
     suspend fun clearSearchHistory() {
         database.searchHistoryDao().clearAll()
+    }
+
+    suspend fun getAllCityScores(): List<CityScoreSummary> {
+        val cacheFile = cacheDir?.let { File(it, "city_scores_cache.json") }
+        return try {
+            val remote = apiService.getAllCityScores()
+            val mapped = remote.cities.map { dto ->
+                CityScoreSummary(
+                    geonameId = dto.geonameId,
+                    name = dto.name,
+                    fullName = dto.fullName.ifBlank { "${dto.name}, ${dto.country}" },
+                    country = dto.country,
+                    continent = dto.continent,
+                    population = dto.population,
+                    urbanAreaSlug = dto.urbanAreaSlug,
+                    teleportCityScore = dto.teleportCityScore,
+                    costOfLiving = dto.scores.costOfLiving,
+                    taxation = dto.scores.taxation,
+                    safety = dto.scores.safety,
+                    healthcare = dto.scores.healthcare,
+                    outdoorsLeisure = dto.scores.outdoorsLeisure,
+                    economy = dto.scores.economy,
+                    internetAccess = dto.scores.internetAccess,
+                )
+            }
+            if (mapped.isNotEmpty() && cacheFile != null) {
+                runCatching { cacheFile.writeText(json.encodeToString(mapped)) }
+            }
+            mapped
+        } catch (e: Exception) {
+            if (cacheFile != null && cacheFile.exists()) {
+                runCatching {
+                    json.decodeFromString<List<CityScoreSummary>>(cacheFile.readText())
+                }.getOrDefault(emptyList())
+            } else {
+                emptyList()
+            }
+        }
     }
 
     companion object {

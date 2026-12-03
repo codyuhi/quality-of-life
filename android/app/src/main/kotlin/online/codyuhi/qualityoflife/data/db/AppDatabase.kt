@@ -45,10 +45,10 @@ abstract class AppDatabase : RoomDatabase() {
                 }
             }).build()
 
-            // Preload cities in the background if empty
+            // Preload cities in the background if empty or if stale fallback coordinates exist
             CoroutineScope(Dispatchers.IO).launch {
                 try {
-                    if (db.cityDao().getCount() < 266) {
+                    if (db.cityDao().getCount() < 266 || db.cityDao().getFallbackCoordCount() > 0) {
                         preloadFromAssets(context, db)
                     }
                 } catch (e: Exception) {

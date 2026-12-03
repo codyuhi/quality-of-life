@@ -37,4 +37,7 @@ interface QualityOfLifeApiService {
     suspend fun getUrbanAreaImages(
         @Path("slug") slug: String,
     ): CityImageResponseDto
+
+    @GET("api/cities/scores")
+    suspend fun getAllCityScores(): CityScoresListResponseDto
 }

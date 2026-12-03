@@ -108,6 +108,21 @@ object Lucide {
         )
     }
 
+    val SlidersHorizontal: ImageVector by lazy {
+        lucide(
+            "sliders-horizontal",
+            "M21 4h-7",
+            "M10 4H3",
+            "M21 12h-9",
+            "M8 12H3",
+            "M21 20h-5",
+            "M12 20H3",
+            "M14 2v4",
+            "M8 10v4",
+            "M16 18v4",
+        )
+    }
+
     val Share2: ImageVector by lazy {
         lucide(
             "share-2",

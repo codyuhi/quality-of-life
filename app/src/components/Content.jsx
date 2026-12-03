@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import '../App.css';
 import ComparisonView from './ComparisonView';
+import LifestyleMatcher from './LifestyleMatcher';
 
 export default function Content({
     updateSearchTerm,
@@ -27,7 +28,16 @@ export default function Content({
     compareCityB,
     onExitCompare,
     onSwapCompare,
-    onChangeCompareCities
+    onChangeCompareCities,
+    activeTab = 'explore',
+    onSelectTab,
+    matcherCities = [],
+    matcherLoading = false,
+    matcherError = '',
+    matcherWeights,
+    onChangeMatcherWeights,
+    onSelectMatcherCity,
+    onRetryMatcher
 }) {
     const cityIndexRef = useRef(-1);
 
@@ -394,7 +404,7 @@ export default function Content({
                     type="button"
                     aria-label="Back to cities"
                 >
-                    <i className="fa fa-arrow-left"></i> {cityList ? 'Back to Search Results' : 'Back to Cities'}
+                    <i className="fa fa-arrow-left"></i> {cityList ? 'Back to Search Results' : (activeTab === 'matcher' ? 'Back to Lifestyle Matcher' : 'Back to Cities')}
                 </button>
                 <button
                     type="button"
@@ -454,8 +464,42 @@ export default function Content({
                     ) : (
                         <div className="Home-View">
                             {hero}
-                            {dbStatusBadge}
-                            {suggestedSection}
+                            <div className="Home-Tabs" role="tablist" aria-label="Explorer views">
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeTab === 'explore'}
+                                    className={`Home-Tab-Btn ${activeTab === 'explore' ? 'active' : ''}`}
+                                    onClick={() => onSelectTab && onSelectTab('explore')}
+                                >
+                                    <i className="fa fa-globe" aria-hidden="true"></i> Explore Cities
+                                </button>
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeTab === 'matcher'}
+                                    className={`Home-Tab-Btn ${activeTab === 'matcher' ? 'active' : ''}`}
+                                    onClick={() => onSelectTab && onSelectTab('matcher')}
+                                >
+                                    <i className="fa fa-sliders" aria-hidden="true"></i> Lifestyle Matcher
+                                </button>
+                            </div>
+                            {activeTab === 'matcher' ? (
+                                <LifestyleMatcher
+                                    cities={matcherCities}
+                                    loading={matcherLoading}
+                                    error={matcherError}
+                                    weights={matcherWeights}
+                                    onChangeWeights={onChangeMatcherWeights}
+                                    onSelectCity={onSelectMatcherCity}
+                                    onRetry={onRetryMatcher}
+                                />
+                            ) : (
+                                <>
+                                    {dbStatusBadge}
+                                    {suggestedSection}
+                                </>
+                            )}
                         </div>
                     )
                 }

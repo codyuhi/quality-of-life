@@ -6,6 +6,9 @@ import kotlinx.serialization.Serializable
 object HomeRoute
 
 @Serializable
+object MatcherRoute
+
+@Serializable
 data class CityDetailRoute(
     val geonameId: Int,
     val slug: String? = null,

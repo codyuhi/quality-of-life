@@ -2374,9 +2374,9 @@
       "full_name": "Andorra, Andorra",
       "country": "Andorra",
       "continent": "Europe",
-      "population": 500000,
-      "latitude": 37,
-      "longitude": -122,
+      "population": 22886,
+      "latitude": 42.5063,
+      "longitude": 1.5218,
       "urban_area_slug": "andorra-andorra",
       "_links": {
         "city:item": {
@@ -2390,9 +2390,9 @@
       "full_name": "Gibraltar, Gibraltar",
       "country": "Gibraltar",
       "continent": "Europe",
-      "population": 500000,
-      "latitude": 37,
-      "longitude": -122,
+      "population": 32688,
+      "latitude": 36.1408,
+      "longitude": -5.3536,
       "urban_area_slug": "gibraltar-gibraltar",
       "_links": {
         "city:item": {
@@ -2406,9 +2406,9 @@
       "full_name": "Hannover, Germany",
       "country": "Germany",
       "continent": "Europe",
-      "population": 500000,
-      "latitude": 37,
-      "longitude": -122,
+      "population": 535932,
+      "latitude": 52.3759,
+      "longitude": 9.732,
       "urban_area_slug": "hannover-germany",
       "_links": {
         "city:item": {
@@ -2422,9 +2422,9 @@
       "full_name": "Kiev, Ukraine",
       "country": "Ukraine",
       "continent": "Europe",
-      "population": 500000,
-      "latitude": 37,
-      "longitude": -122,
+      "population": 2952301,
+      "latitude": 50.4501,
+      "longitude": 30.5234,
       "urban_area_slug": "kiev-ukraine",
       "_links": {
         "city:item": {
@@ -2438,9 +2438,9 @@
       "full_name": "Minneapolis-Saint Paul, Minnesota",
       "country": "Minnesota",
       "continent": "North America",
-      "population": 500000,
-      "latitude": 37,
-      "longitude": -122,
+      "population": 429954,
+      "latitude": 44.9778,
+      "longitude": -93.265,
       "urban_area_slug": "minneapolis-saint-paul-minnesota",
       "_links": {
         "city:item": {
@@ -2454,9 +2454,9 @@
       "full_name": "San Francisco Bay Area, California",
       "country": "California",
       "continent": "North America",
-      "population": 500000,
-      "latitude": 37,
-      "longitude": -122,
+      "population": 873965,
+      "latitude": 37.7749,
+      "longitude": -122.4194,
       "urban_area_slug": "san-francisco-bay-area-california",
       "_links": {
         "city:item": {
@@ -2470,9 +2470,9 @@
       "full_name": "San Juan, Puerto Rico",
       "country": "Puerto Rico",
       "continent": "North America",
-      "population": 500000,
-      "latitude": 37,
-      "longitude": -122,
+      "population": 342259,
+      "latitude": 18.4655,
+      "longitude": -66.1057,
       "urban_area_slug": "san-juan-puerto-rico",
       "_links": {
         "city:item": {
@@ -2486,9 +2486,9 @@
       "full_name": "Tampa Bay Area, Florida",
       "country": "Florida",
       "continent": "North America",
-      "population": 500000,
-      "latitude": 37,
-      "longitude": -122,
+      "population": 384959,
+      "latitude": 27.9506,
+      "longitude": -82.4572,
       "urban_area_slug": "tampa-bay-area-florida",
       "_links": {
         "city:item": {
@@ -2502,9 +2502,9 @@
       "full_name": "Valletta, Malta",
       "country": "Malta",
       "continent": "Europe",
-      "population": 500000,
-      "latitude": 37,
-      "longitude": -122,
+      "population": 5827,
+      "latitude": 35.8989,
+      "longitude": 14.5146,
       "urban_area_slug": "valletta-malta",
       "_links": {
         "city:item": {
@@ -2518,9 +2518,9 @@
       "full_name": "Wroclaw, Poland",
       "country": "Poland",
       "continent": "Europe",
-      "population": 500000,
-      "latitude": 37,
-      "longitude": -122,
+      "population": 674079,
+      "latitude": 51.1079,
+      "longitude": 17.0385,
       "urban_area_slug": "wroclaw-poland",
       "_links": {
         "city:item": {

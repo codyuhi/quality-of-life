@@ -25,6 +25,11 @@ func main() {
 	}
 	defer DB.Close()
 
+	// Repair any previously seeded cities stuck with generic (37.0, -122.0) fallback coordinates
+	if err := FixFallbackCoordinates(); err != nil {
+		log.Printf("Coordinate repair warning: %v", err)
+	}
+
 	// Seed database if empty in the background
 	go func() {
 		if err := SeedDatabase(); err != nil {
@@ -53,6 +58,10 @@ func main() {
 		path := strings.TrimSuffix(r.URL.Path, "/")
 		if path == "/api/cities/count" || r.URL.Query().Get("count") != "" {
 			CityCountHandler(w, r)
+		} else if path == "/api/cities/scores" {
+			CityScoresListHandler(w, r)
+		} else if path == "/api/cities/match" {
+			MatchCitiesHandler(w, r)
 		} else if r.URL.Query().Get("search") != "" {
 			SearchCitiesHandler(w, r)
 		} else if path == "/api/cities" {

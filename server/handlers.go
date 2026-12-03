@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -662,6 +664,208 @@ func ListCitiesHandler(w http.ResponseWriter, r *http.Request) {
 			"has_next":     page < totalPages,
 			"has_prev":     page > 1,
 			"sort_by":      sortBy,
+		},
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(response)
+}
+
+type MatcherCategoryScores struct {
+	CostOfLiving    float64 `json:"cost_of_living"`
+	Taxation        float64 `json:"taxation"`
+	Safety          float64 `json:"safety"`
+	Healthcare      float64 `json:"healthcare"`
+	OutdoorsLeisure float64 `json:"outdoors_leisure"`
+	Outdoors        float64 `json:"outdoors"`
+	LeisureCulture  float64 `json:"leisure_and_culture"`
+	Economy         float64 `json:"economy"`
+	InternetAccess  float64 `json:"internet_access"`
+}
+
+type CityWithScoresItem struct {
+	GeonameID         int                   `json:"geoname_id"`
+	Name              string                `json:"name"`
+	FullName          string                `json:"full_name"`
+	Country           string                `json:"country"`
+	Continent         string                `json:"continent"`
+	Population        int                   `json:"population"`
+	UrbanAreaSlug     string                `json:"urban_area_slug"`
+	TeleportCityScore float64               `json:"teleport_city_score"`
+	Scores            MatcherCategoryScores `json:"scores"`
+	WeightedScore     *float64              `json:"weighted_score,omitempty"`
+	MatchPercentage   *float64              `json:"match_percentage,omitempty"`
+	Rank              *int                  `json:"rank,omitempty"`
+	Links             struct {
+		CityItem struct {
+			Href string `json:"href"`
+		} `json:"city:item"`
+	} `json:"_links"`
+}
+
+func queryCitiesWithScores(baseURL string) ([]CityWithScoresItem, error) {
+	query := `
+		SELECT c.geoname_id, c.name, c.full_name, c.country, c.continent, c.population, c.urban_area_slug,
+		       s.cost_of_living, s.taxation, s.safety, s.healthcare, s.outdoors, s.leisure_and_culture,
+		       s.economy, s.internet_access, s.teleport_city_score
+		FROM cities c
+		INNER JOIN scores s ON c.urban_area_slug = s.urban_area_slug
+		ORDER BY c.name ASC
+	`
+	rows, err := DB.Query(query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var items []CityWithScoresItem
+	for rows.Next() {
+		var item CityWithScoresItem
+		if err := rows.Scan(
+			&item.GeonameID,
+			&item.Name,
+			&item.FullName,
+			&item.Country,
+			&item.Continent,
+			&item.Population,
+			&item.UrbanAreaSlug,
+			&item.Scores.CostOfLiving,
+			&item.Scores.Taxation,
+			&item.Scores.Safety,
+			&item.Scores.Healthcare,
+			&item.Scores.Outdoors,
+			&item.Scores.LeisureCulture,
+			&item.Scores.Economy,
+			&item.Scores.InternetAccess,
+			&item.TeleportCityScore,
+		); err != nil {
+			log.Printf("Error scanning city score row: %v", err)
+			continue
+		}
+		item.Scores.OutdoorsLeisure = math.Round(((item.Scores.Outdoors+item.Scores.LeisureCulture)/2.0)*100) / 100
+		item.Links.CityItem.Href = fmt.Sprintf("%s/api/cities/geonameid:%d/", baseURL, item.GeonameID)
+		items = append(items, item)
+	}
+	return items, nil
+}
+
+// CityScoresListHandler handles GET /api/cities/scores returning all cities with their lifestyle scores
+func CityScoresListHandler(w http.ResponseWriter, r *http.Request) {
+	if DB == nil {
+		writeError(w, http.StatusServiceUnavailable, "Database not connected")
+		return
+	}
+
+	items, err := queryCitiesWithScores(getBaseURL(r))
+	if err != nil {
+		log.Printf("Error querying city scores list: %v", err)
+		handleDBError(w, err, "Database error querying city scores")
+		return
+	}
+
+	response := map[string]interface{}{
+		"cities": items,
+		"total":  len(items),
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(response)
+}
+
+func parseWeightParam(r *http.Request, name string, defaultVal float64) float64 {
+	raw := r.URL.Query().Get(name)
+	if raw == "" {
+		return defaultVal
+	}
+	v, err := strconv.ParseFloat(raw, 64)
+	if err != nil {
+		return defaultVal
+	}
+	if v < 1 {
+		return 1
+	}
+	if v > 5 {
+		return 5
+	}
+	return v
+}
+
+// MatchCitiesHandler handles GET /api/cities/match?cost_of_living=3&taxation=3&safety=5&...
+func MatchCitiesHandler(w http.ResponseWriter, r *http.Request) {
+	if DB == nil {
+		writeError(w, http.StatusServiceUnavailable, "Database not connected")
+		return
+	}
+
+	wCost := parseWeightParam(r, "cost_of_living", 3)
+	wTax := parseWeightParam(r, "taxation", 3)
+	wSafety := parseWeightParam(r, "safety", 3)
+	wHealth := parseWeightParam(r, "healthcare", 3)
+	wOutdoors := parseWeightParam(r, "outdoors_leisure", 3)
+	wEconomy := parseWeightParam(r, "economy", 3)
+	wInternet := parseWeightParam(r, "internet_access", 3)
+
+	limit := 10
+	if lStr := r.URL.Query().Get("limit"); lStr != "" {
+		if l, err := strconv.Atoi(lStr); err == nil && l > 0 && l <= 50 {
+			limit = l
+		}
+	}
+
+	items, err := queryCitiesWithScores(getBaseURL(r))
+	if err != nil {
+		log.Printf("Error querying cities for match: %v", err)
+		handleDBError(w, err, "Database error matching cities")
+		return
+	}
+
+	totalWeight := wCost + wTax + wSafety + wHealth + wOutdoors + wEconomy + wInternet
+
+	for i := range items {
+		s := items[i].Scores
+		weighted := (s.CostOfLiving*wCost +
+			s.Taxation*wTax +
+			s.Safety*wSafety +
+			s.Healthcare*wHealth +
+			s.OutdoorsLeisure*wOutdoors +
+			s.Economy*wEconomy +
+			s.InternetAccess*wInternet) / totalWeight
+		roundedScore := math.Round(weighted*100) / 100
+		matchPct := math.Round(weighted*10*10) / 10
+		items[i].WeightedScore = &roundedScore
+		items[i].MatchPercentage = &matchPct
+	}
+
+	sort.Slice(items, func(i, j int) bool {
+		if *items[i].WeightedScore != *items[j].WeightedScore {
+			return *items[i].WeightedScore > *items[j].WeightedScore
+		}
+		if items[i].TeleportCityScore != items[j].TeleportCityScore {
+			return items[i].TeleportCityScore > items[j].TeleportCityScore
+		}
+		return items[i].Name < items[j].Name
+	})
+
+	totalEvaluated := len(items)
+	if len(items) > limit {
+		items = items[:limit]
+	}
+	for i := range items {
+		rank := i + 1
+		items[i].Rank = &rank
+	}
+
+	response := map[string]interface{}{
+		"matches":         items,
+		"total_evaluated": totalEvaluated,
+		"weights": map[string]float64{
+			"cost_of_living":   wCost,
+			"taxation":         wTax,
+			"safety":           wSafety,
+			"healthcare":       wHealth,
+			"outdoors_leisure": wOutdoors,
+			"economy":          wEconomy,
+			"internet_access":  wInternet,
 		},
 	}
 

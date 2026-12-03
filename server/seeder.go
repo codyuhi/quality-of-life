@@ -307,9 +307,116 @@ func resolveCityMetadata(cityName, countryName string) (*GeoDBMetadata, error) {
 	}, nil
 }
 
+// knownCityMetadata provides accurate fallback coordinates and metadata for cities
+// that GeoDB free API fails to resolve (e.g. diacritics, metro-area names, or rate limits).
+var knownCityMetadata = map[string]GeoDBMetadata{
+	"andorra-andorra": {
+		Latitude:   42.5063,
+		Longitude:  1.5218,
+		Population: 22886,
+		Timezone:   "Europe/Andorra",
+		Country:    "Andorra",
+	},
+	"gibraltar-gibraltar": {
+		Latitude:   36.1408,
+		Longitude:  -5.3536,
+		Population: 32688,
+		Timezone:   "Europe/Gibraltar",
+		Country:    "Gibraltar",
+	},
+	"hannover-germany": {
+		Latitude:   52.3759,
+		Longitude:  9.7320,
+		Population: 535932,
+		Timezone:   "Europe/Berlin",
+		Country:    "Germany",
+	},
+	"kiev-ukraine": {
+		Latitude:   50.4501,
+		Longitude:  30.5234,
+		Population: 2952301,
+		Timezone:   "Europe/Kyiv",
+		Country:    "Ukraine",
+	},
+	"minneapolis-saint-paul-minnesota": {
+		Latitude:   44.9778,
+		Longitude:  -93.2650,
+		Population: 429954,
+		Timezone:   "America/Chicago",
+		Country:    "United States",
+	},
+	"san-francisco-bay-area-california": {
+		Latitude:   37.7749,
+		Longitude:  -122.4194,
+		Population: 873965,
+		Timezone:   "America/Los_Angeles",
+		Country:    "United States",
+	},
+	"san-juan-puerto-rico": {
+		Latitude:   18.4655,
+		Longitude:  -66.1057,
+		Population: 342259,
+		Timezone:   "America/Puerto_Rico",
+		Country:    "Puerto Rico",
+	},
+	"tampa-bay-area-florida": {
+		Latitude:   27.9506,
+		Longitude:  -82.4572,
+		Population: 384959,
+		Timezone:   "America/New_York",
+		Country:    "United States",
+	},
+	"valletta-malta": {
+		Latitude:   35.8989,
+		Longitude:  14.5146,
+		Population: 5827,
+		Timezone:   "Europe/Malta",
+		Country:    "Malta",
+	},
+	"wroclaw-poland": {
+		Latitude:   51.1079,
+		Longitude:  17.0385,
+		Population: 674079,
+		Timezone:   "Europe/Warsaw",
+		Country:    "Poland",
+	},
+}
+
+// FixFallbackCoordinates repairs any previously-seeded cities that received the generic
+// (37.0, -122.0) fallback coordinates so proximity sorting is accurate.
+func FixFallbackCoordinates() error {
+	if DB == nil {
+		return nil
+	}
+	repaired := 0
+	for slug, meta := range knownCityMetadata {
+		res, err := DB.Exec(`
+			UPDATE cities
+			SET latitude = ?, longitude = ?, population = ?, timezone = ?
+			WHERE urban_area_slug = ? AND latitude = 37.0 AND longitude = -122.0
+		`, meta.Latitude, meta.Longitude, meta.Population, meta.Timezone, slug)
+		if err != nil {
+			log.Printf("[Seeder] Warning: failed to repair coordinates for %s: %v", slug, err)
+			continue
+		}
+		if n, err := res.RowsAffected(); err == nil && n > 0 {
+			repaired += int(n)
+		}
+	}
+	if repaired > 0 {
+		log.Printf("[Seeder] Repaired fallback coordinates for %d cities.", repaired)
+	}
+	return nil
+}
+
 func getDefaultMetadata(cityName, countryName, continent string, index int) *GeoDBMetadata {
 	// Generates a completely unique fallback geoname_id based on the loop index to prevent conflicts
 	id := 1000000 + index
+	slug := generateSlug(cityName + "-" + countryName)
+	if known, ok := knownCityMetadata[slug]; ok {
+		known.GeonameID = id
+		return &known
+	}
 	return &GeoDBMetadata{
 		GeonameID:  id,
 		Latitude:   37.0, // default generic lat

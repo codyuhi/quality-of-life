@@ -5,6 +5,7 @@ import Navbar from 'components/Navbar';
 import Sidebar from 'components/Sidebar';
 import Content from 'components/Content';
 import CityPickerModal from 'components/CityPickerModal';
+import { DEFAULT_WEIGHTS } from './utils/matcher';
 
 const getApiBaseUrl = () => {
     if (typeof import.meta !== 'undefined' && import.meta.env) {
@@ -40,6 +41,13 @@ function App() {
     const [comparisonActive, setComparisonActive] = useState(false)
     const [compareCityA, setCompareCityA] = useState(null)
     const [compareCityB, setCompareCityB] = useState(null)
+
+    // Lifestyle Matcher States
+    const [activeTab, setActiveTab] = useState('explore')
+    const [matcherWeights, setMatcherWeights] = useState({ ...DEFAULT_WEIGHTS })
+    const [allCityScores, setAllCityScores] = useState([])
+    const [matcherLoading, setMatcherLoading] = useState(false)
+    const [matcherError, setMatcherError] = useState('')
 
     const isMountedRef = useRef(true);
     useEffect(() => {
@@ -111,6 +119,43 @@ function App() {
     const handlePageChange = (newPage) => {
         fetchSuggestedCities(newPage, userLocation);
         window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    const fetchAllCityScores = () => {
+        setMatcherLoading(true);
+        setMatcherError('');
+        const API_BASE_URL = getApiBaseUrl();
+        axios.get(`${API_BASE_URL}/api/cities/scores`)
+            .then((response) => {
+                if (!isMountedRef.current) return;
+                if (response.data && Array.isArray(response.data.cities)) {
+                    setAllCityScores(response.data.cities);
+                } else {
+                    setMatcherError('Could not load city scores.');
+                }
+                setMatcherLoading(false);
+            })
+            .catch((err) => {
+                if (!isMountedRef.current) return;
+                console.error('Error fetching city scores for matcher:', err);
+                setMatcherError('Failed to load city scores. Please try again.');
+                setMatcherLoading(false);
+            });
+    };
+
+    const handleSelectTab = (tab) => {
+        setActiveTab(tab);
+        setComparisonActive(false);
+        setActiveCity(null);
+        setCityList(null);
+        if (tab === 'matcher' && allCityScores.length === 0 && !matcherLoading) {
+            fetchAllCityScores();
+        }
+    };
+
+    const handleSelectMatcherCity = (city) => {
+        const href = city?._links?.['city:item']?.href || `${getApiBaseUrl()}/api/cities/geonameid:${city.geoname_id}/`;
+        getCityInfo(href);
     };
 
     // Heartbeat to keep backend alive under Sablier when tab is open (every 10 minutes)
@@ -319,6 +364,8 @@ function App() {
                 onOpenCompare={handleOpenCompare}
                 comparisonActive={comparisonActive}
                 onExitCompare={handleExitCompare}
+                activeTab={activeTab}
+                onSelectTab={handleSelectTab}
             />
             <Sidebar
                 searchHistory={searchHistory}
@@ -354,6 +401,15 @@ function App() {
                 onExitCompare={handleExitCompare}
                 onSwapCompare={handleSwapCompare}
                 onChangeCompareCities={handleOpenCompare}
+                activeTab={activeTab}
+                onSelectTab={handleSelectTab}
+                matcherCities={allCityScores}
+                matcherLoading={matcherLoading}
+                matcherError={matcherError}
+                matcherWeights={matcherWeights}
+                onChangeMatcherWeights={setMatcherWeights}
+                onSelectMatcherCity={handleSelectMatcherCity}
+                onRetryMatcher={fetchAllCityScores}
             />
             <CityPickerModal
                 isOpen={compareModalOpen}
