@@ -223,6 +223,8 @@ func CityDetailsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	applyKnownCityFallback(slug, &lat, &lon, &population, &timezone)
+
 	baseURL := getBaseURL(r)
 
 	response := map[string]interface{}{
@@ -527,6 +529,18 @@ type CityImageResponse struct {
 
 
 // ListCitiesHandler handles GET /api/cities/ with pagination and optional lat/lon location-based sorting
+func haversineKM(lat1, lon1, lat2, lon2 float64) float64 {
+	const earthRadiusKM = 6371.0
+	dLat := (lat2 - lat1) * math.Pi / 180.0
+	dLon := (lon2 - lon1) * math.Pi / 180.0
+	lat1Rad := lat1 * math.Pi / 180.0
+	lat2Rad := lat2 * math.Pi / 180.0
+	a := math.Sin(dLat/2)*math.Sin(dLat/2) +
+		math.Cos(lat1Rad)*math.Cos(lat2Rad)*math.Sin(dLon/2)*math.Sin(dLon/2)
+	c := 2 * math.Atan2(math.Sqrt(a), math.Sqrt(1-a))
+	return math.Round(earthRadiusKM*c*10.0) / 10.0
+}
+
 func ListCitiesHandler(w http.ResponseWriter, r *http.Request) {
 	if DB == nil {
 		writeError(w, http.StatusServiceUnavailable, "Database not connected")
@@ -584,31 +598,29 @@ func ListCitiesHandler(w http.ResponseWriter, r *http.Request) {
 
 	cities := []CitySummaryItem{}
 
+	hasUserCoords := false
+	var userLat, userLon float64
 	if latStr != "" && lonStr != "" {
-		userLat, errLat := strconv.ParseFloat(latStr, 64)
-		userLon, errLon := strconv.ParseFloat(lonStr, 64)
-
+		parsedLat, errLat := strconv.ParseFloat(latStr, 64)
+		parsedLon, errLon := strconv.ParseFloat(lonStr, 64)
 		if errLat == nil && errLon == nil {
+			hasUserCoords = true
+			userLat = parsedLat
+			userLon = parsedLon
 			sortBy = "distance"
-			query := `
-				SELECT geoname_id, name, full_name, country, continent, population, latitude, longitude, urban_area_slug,
-				       ROUND(6371 * 2 * ASIN(SQRT(
-				           POWER(SIN(RADIANS((?1 - latitude) / 2)), 2) +
-				           COS(RADIANS(?1)) * COS(RADIANS(latitude)) *
-				           POWER(SIN(RADIANS((?2 - longitude) / 2)), 2)
-				       )), 1) AS distance_km
-				FROM cities
-				ORDER BY distance_km ASC, population DESC NULLS LAST
-				LIMIT ?3 OFFSET ?4
-			`
-			rows, err = DB.Query(query, userLat, userLon, limit, offset)
 		}
 	}
 
-	if rows == nil {
+	if hasUserCoords {
+		query := `
+			SELECT geoname_id, name, full_name, country, continent, population, latitude, longitude, urban_area_slug
+			FROM cities
+		`
+		rows, err = DB.Query(query)
+	} else {
 		sortBy = "population"
 		query := `
-			SELECT geoname_id, name, full_name, country, continent, population, latitude, longitude, urban_area_slug, NULL as distance_km
+			SELECT geoname_id, name, full_name, country, continent, population, latitude, longitude, urban_area_slug
 			FROM cities
 			ORDER BY population DESC NULLS LAST, name ASC
 			LIMIT ?1 OFFSET ?2
@@ -625,7 +637,6 @@ func ListCitiesHandler(w http.ResponseWriter, r *http.Request) {
 
 	for rows.Next() {
 		var item CitySummaryItem
-		var distNull sql.NullFloat64
 		if err := rows.Scan(
 			&item.GeonameID,
 			&item.Name,
@@ -636,17 +647,46 @@ func ListCitiesHandler(w http.ResponseWriter, r *http.Request) {
 			&item.Latitude,
 			&item.Longitude,
 			&item.UrbanAreaSlug,
-			&distNull,
 		); err != nil {
 			log.Printf("Error scanning city row: %v", err)
 			continue
 		}
-		if distNull.Valid {
-			distVal := distNull.Float64
+		applyKnownCityFallback(item.UrbanAreaSlug, &item.Latitude, &item.Longitude, &item.Population, nil)
+		if hasUserCoords {
+			distVal := haversineKM(userLat, userLon, item.Latitude, item.Longitude)
 			item.DistanceKM = &distVal
 		}
 		item.Links.CityItem.Href = fmt.Sprintf("%s/api/cities/geonameid:%d/", baseURL, item.GeonameID)
 		cities = append(cities, item)
+	}
+
+	if hasUserCoords {
+		sort.Slice(cities, func(i, j int) bool {
+			di := math.MaxFloat64
+			if cities[i].DistanceKM != nil {
+				di = *cities[i].DistanceKM
+			}
+			dj := math.MaxFloat64
+			if cities[j].DistanceKM != nil {
+				dj = *cities[j].DistanceKM
+			}
+			if di != dj {
+				return di < dj
+			}
+			if cities[i].Population != cities[j].Population {
+				return cities[i].Population > cities[j].Population
+			}
+			return cities[i].Name < cities[j].Name
+		})
+		if offset >= len(cities) {
+			cities = []CitySummaryItem{}
+		} else {
+			end := offset + limit
+			if end > len(cities) {
+				end = len(cities)
+			}
+			cities = cities[offset:end]
+		}
 	}
 
 	totalPages := 0

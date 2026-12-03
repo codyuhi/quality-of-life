@@ -382,6 +382,24 @@ var knownCityMetadata = map[string]GeoDBMetadata{
 	},
 }
 
+// applyKnownCityFallback overrides the generic (37.0, -122.0) fallback coordinates
+// in memory as well, so read-only SQLite volumes still return accurate coordinates and distances.
+func applyKnownCityFallback(slug string, lat, lon *float64, population *int, timezone *string) {
+	if lat == nil || lon == nil || *lat != 37.0 || *lon != -122.0 {
+		return
+	}
+	if known, ok := knownCityMetadata[slug]; ok {
+		*lat = known.Latitude
+		*lon = known.Longitude
+		if population != nil && (*population == 0 || *population == 500000) {
+			*population = known.Population
+		}
+		if timezone != nil && (*timezone == "" || *timezone == "UTC") {
+			*timezone = known.Timezone
+		}
+	}
+}
+
 // FixFallbackCoordinates repairs any previously-seeded cities that received the generic
 // (37.0, -122.0) fallback coordinates so proximity sorting is accurate.
 func FixFallbackCoordinates() error {
@@ -396,6 +414,10 @@ func FixFallbackCoordinates() error {
 			WHERE urban_area_slug = ? AND latitude = 37.0 AND longitude = -122.0
 		`, meta.Latitude, meta.Longitude, meta.Population, meta.Timezone, slug)
 		if err != nil {
+			if strings.Contains(err.Error(), "readonly") {
+				log.Printf("[Seeder] SQLite database is read-only; applying known coordinate corrections in memory.")
+				return nil
+			}
 			log.Printf("[Seeder] Warning: failed to repair coordinates for %s: %v", slug, err)
 			continue
 		}
