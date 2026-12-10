@@ -7,7 +7,7 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -o main .
 
 # Production stage
-FROM alpine:3.24
+FROM alpine:3.25
 RUN apk --no-cache add ca-certificates tzdata
 WORKDIR /app
 RUN addgroup -S -g 10001 app && adduser -S -D -H -u 10001 -G app -h /app app
