@@ -1061,7 +1061,7 @@ vite@^8.3.3:
   optionalDependencies:
     fsevents "~2.3.3"
 
-vite@^8.4.4:
+vite@^8.4.6:
   version "8.4.6"
   resolved "https://registry.yarnpkg.com/vite/-/vite-8.4.6.tgz#c4de148df623ffc5f6a3a269963b7a68d62be6f2"
   integrity sha512-b1z0zEJbkB03Zew5iB1JBhEDjfukt/W8pSMyfe+nkXt6H5Etws8QMNrupnu2+sbvy8zwHmW7He47DrYXSgpdAw==
